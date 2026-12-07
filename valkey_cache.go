@@ -2,6 +2,7 @@ package valkeycache
 
 import (
 	"context"
+	"strconv"
 	"time"
 
 	"github.com/go-hypercube/go-hypercube/cache"
@@ -37,7 +38,7 @@ func (c *Cache) Set(ctx context.Context, key string, value string, ttl time.Dura
 
 	cmd := c.client.B().Set().Key(key).Value(value)
 	if ttl > 0 {
-		return c.client.Do(ctx, cmd.Ex(ttl).Build()).Error()
+		return c.client.Do(ctx, cmd.Px(time.Duration(max(1, ttl.Milliseconds()))*time.Millisecond).Build()).Error()
 	}
 	return c.client.Do(ctx, cmd.Build()).Error()
 }
@@ -59,9 +60,29 @@ func (c *Cache) Expire(ctx context.Context, key string, ttl time.Duration) error
 	if ttl < 0 {
 		return cache.ErrInvalidTTL
 	}
-	if ttl == 0 {
-		return c.client.Do(ctx, c.client.B().Persist().Key(key).Build()).Error()
+	// Check existence and update the TTL atomically; PERSIST alone returns zero
+	// for both missing keys and keys that already have no expiry.
+	millis := int64(ttl / time.Millisecond)
+	if ttl%time.Millisecond > 0 {
+		millis++
 	}
-	seconds := int64(ttl / time.Second)
-	return c.client.Do(ctx, c.client.B().Expire().Key(key).Seconds(seconds).Build()).Error()
+	n, err := expireScript.Exec(ctx, c.client, []string{key}, []string{strconv.FormatInt(millis, 10)}).ToInt64()
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		return cache.ErrNotFound
+	}
+	return nil
 }
+
+// expireScript preserves the cache contract in a single backend operation.
+var expireScript = valkey.NewLuaScript(`
+if redis.call('EXISTS', KEYS[1]) == 0 then return 0 end
+if ARGV[1] == '0' then
+    redis.call('PERSIST', KEYS[1])
+else
+    redis.call('PEXPIRE', KEYS[1], ARGV[1])
+end
+return 1
+`)

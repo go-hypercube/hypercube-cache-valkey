@@ -39,3 +39,25 @@ app := hypercube.New(cfg, db, cache)
 ## License
 
 MIT
+
+## Testing with CI services
+
+Run ordinary tests without service variables:
+
+```sh
+go test -race -count=1 -timeout=5m -v ./...
+make lint
+```
+
+The following variables configure tests only. An unset variable skips its live suite; a configured but unreachable service fails readiness. CI runs the live suites alongside the existing unit tests.
+
+```sh
+docker run --rm -d --name hc-test-valkey -p 16380:6379 valkey/valkey:9.2
+# Wait for: docker exec hc-test-valkey valkey-cli ping
+export VALKEY_ADDR=127.0.0.1:16380
+go test -race -count=1 -timeout=5m -v ./...
+```
+
+Live suites use unique namespaces or resource names and bounded contexts. Cleanup removes only test-owned resources; shared adapter schema tables remain. To check repeatability, run the same command with `-count=2`. Container checks require Docker-capable execution or GitHub Actions.
+
+`Set` and `Expire` reject negative TTLs. Zero TTL removes expiration; `Expire` on a missing or expired key returns `cache.ErrNotFound`. Expiry updates are atomic backend operations.
