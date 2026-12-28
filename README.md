@@ -61,3 +61,6 @@ go test -race -count=1 -timeout=5m -v ./...
 Live suites use unique namespaces or resource names and bounded contexts. Cleanup removes only test-owned resources; shared adapter schema tables remain. To check repeatability, run the same command with `-count=2`. Container checks require Docker-capable execution or GitHub Actions.
 
 `Set` and `Expire` reject negative TTLs. Zero TTL removes expiration; `Expire` on a missing or expired key returns `cache.ErrNotFound`. Expiry updates are atomic backend operations.
+
+Local CI compatibility: run `make ci-check` before pushing changes. See
+[local CI checks](docs/local-ci.md) for prerequisites, full tests, and logs.
