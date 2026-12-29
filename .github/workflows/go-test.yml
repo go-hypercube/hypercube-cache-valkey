@@ -43,11 +43,21 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: go-hypercube/go-hypercube
+          ref: 73448bf71c2b156f0f53281b9a59eedcd3c1d5e5
+          path: .ci/go-hypercube
       - uses: actions/setup-go@v7
         with:
           go-version-file: "./go.mod"
           cache-dependency-path: "./go.sum"
           cache: true
+
+      - name: Select matching core API
+        run: |
+          go mod edit -replace github.com/go-hypercube/go-hypercube=./.ci/go-hypercube
+          go mod tidy
 
       - name: Download dependencies
         run: go mod download
@@ -64,11 +74,21 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: go-hypercube/go-hypercube
+          ref: 73448bf71c2b156f0f53281b9a59eedcd3c1d5e5
+          path: .ci/go-hypercube
       - uses: actions/setup-go@v7
         with:
           go-version-file: "./go.mod"
           cache-dependency-path: "./go.sum"
           cache: true
+
+      - name: Select matching core API
+        run: |
+          go mod edit -replace github.com/go-hypercube/go-hypercube=./.ci/go-hypercube
+          go mod tidy
 
       - name: golangci-lint
         uses: golangci/golangci-lint-action@v9

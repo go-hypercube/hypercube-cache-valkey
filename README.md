@@ -81,3 +81,7 @@ background goroutines and retain caller ownership of existing clients or DBs.
 Expiry recovers from crashes but cannot forcibly stop code. Eviction, restart,
 or failover can lose cache ownership; durable effect deduplication needs separate
 transactional or idempotency safeguards. Queue delivery leases remain independent.
+
+The physical prefix `hypercube:cache:lock:` is reserved for lock ownership;
+application value operations must not write physical keys under that prefix.
+Lock TTLs round upward to backend milliseconds.
