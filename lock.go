@@ -5,7 +5,7 @@ import (
 	"crypto/rand"
 	"fmt"
 	"strconv"
-	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/go-hypercube/go-hypercube/cache"
@@ -17,8 +17,8 @@ const lockPrefix = "hypercube:cache:lock:"
 
 // valkeyLock serializes ownership-checked operations for one acquisition.
 type valkeyLock struct {
-	// mu prevents renewal after confirmed release.
-	mu sync.Mutex
+	// gate serializes I/O while allowing waiters to cancel.
+	gate chan struct{}
 	// store wraps the caller-owned client.
 	store *Cache
 	// key is the physical lock key.
@@ -26,7 +26,7 @@ type valkeyLock struct {
 	// owner is unique for each acquisition.
 	owner string
 	// released records a confirmed release.
-	released bool
+	released atomic.Bool
 }
 
 // Lock attempts immediate expiring ownership without creating a client or goroutine.
@@ -40,7 +40,7 @@ func (c *Cache) Lock(ctx context.Context, key string, ttl time.Duration) (cache.
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	l := &valkeyLock{store: c, key: lockPrefix + key, owner: rand.Text()}
+	l := &valkeyLock{gate: make(chan struct{}, 1), store: c, key: lockPrefix + key, owner: rand.Text()}
 	err := c.client.Do(ctx, c.client.B().Arbitrary("SET").Keys(l.key).Args(l.owner, "NX", "PX", strconv.FormatInt(lockMillis(ttl), 10)).Build()).Error()
 	if valkey.IsValkeyNil(err) {
 		return nil, cache.ErrLockHeld
@@ -80,9 +80,14 @@ func (l *valkeyLock) Renew(ctx context.Context, ttl time.Duration) error {
 	if ttl < time.Millisecond {
 		return cache.ErrInvalidLockTTL
 	}
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	if l.released {
+	if l.released.Load() {
+		return cache.ErrLockLost
+	}
+	if err := l.enter(ctx); err != nil {
+		return err
+	}
+	defer func() { <-l.gate }()
+	if l.released.Load() {
 		return cache.ErrLockLost
 	}
 	if err := ctx.Err(); err != nil {
@@ -100,9 +105,14 @@ func (l *valkeyLock) Renew(ctx context.Context, ttl time.Duration) error {
 
 // Release removes the same live owner and remembers only confirmed success.
 func (l *valkeyLock) Release(ctx context.Context) error {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	if l.released {
+	if l.released.Load() {
+		return nil
+	}
+	if err := l.enter(ctx); err != nil {
+		return err
+	}
+	defer func() { <-l.gate }()
+	if l.released.Load() {
 		return nil
 	}
 	if err := ctx.Err(); err != nil {
@@ -115,6 +125,20 @@ func (l *valkeyLock) Release(ctx context.Context) error {
 	if n == 0 {
 		return cache.ErrLockLost
 	}
-	l.released = true
+	l.released.Store(true)
 	return nil
+}
+
+// enter obtains exclusive handle access without outwaiting caller cancellation.
+func (l *valkeyLock) enter(ctx context.Context) error {
+	select {
+	case l.gate <- struct{}{}:
+		if err := ctx.Err(); err != nil {
+			<-l.gate
+			return err
+		}
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
 }

@@ -1,7 +1,10 @@
 package valkeycache
 
 import (
+	"context"
 	"errors"
+	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -105,5 +108,52 @@ func TestLockClientOwnership(t *testing.T) {
 	}
 	if err := c.client.Do(t.Context(), c.client.B().Ping().Build()).Error(); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// blockingLockClient holds the first Lua operation before backend I/O.
+type blockingLockClient struct {
+	// Client supplies the caller-owned connection pool.
+	valkey.Client
+	// entered acknowledges a blocked operation.
+	entered chan struct{}
+	// proceed releases the blocked operation.
+	proceed chan struct{}
+	// once blocks only the first ownership mutation.
+	once sync.Once
+}
+
+// Do blocks one renewal so a concurrent canceled operation must not wait for it.
+func (c *blockingLockClient) Do(ctx context.Context, cmd valkey.Completed) valkey.ValkeyResult {
+	if strings.EqualFold(cmd.Commands()[0], "evalsha") {
+		c.once.Do(func() { close(c.entered); <-c.proceed })
+	}
+	return c.Client.Do(ctx, cmd)
+}
+
+// TestLockCanceledHandleWait rejects a canceled wait before another operation ends.
+func TestLockCanceledHandleWait(t *testing.T) {
+	c := lockCache(t, miniredis.RunT(t))
+	l, err := c.Lock(t.Context(), "key", time.Minute)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wrapper := &blockingLockClient{Client: c.client, entered: make(chan struct{}), proceed: make(chan struct{})}
+	c.client = wrapper
+	var wg sync.WaitGroup
+	wg.Go(func() { _ = l.Renew(t.Context(), time.Minute) })
+	defer func() { close(wrapper.proceed); wg.Wait() }()
+	<-wrapper.entered
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	done := make(chan error, 1)
+	wg.Go(func() { done <- l.Release(ctx) })
+	select {
+	case err := <-done:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatal(err)
+		}
+	case <-time.After(200 * time.Millisecond):
+		t.Fatal("canceled release waited behind renewal")
 	}
 }

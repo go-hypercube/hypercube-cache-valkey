@@ -5,7 +5,7 @@ go 1.27.3
 require (
 	github.com/alicebob/miniredis/v2 v2.35.0
 	github.com/go-co-op/gocron/v2 v2.22.0
-	github.com/go-hypercube/go-hypercube v0.0.0-20261229203352-73448bf71c2b
+	github.com/go-hypercube/go-hypercube v0.0.0-20261229210451-deafd3185c5d
 	github.com/google/uuid v1.6.0
 	github.com/valkey-io/valkey-go v1.0.77
 )

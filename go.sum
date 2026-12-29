@@ -2,10 +2,10 @@ github.com/alicebob/miniredis/v2 v2.35.0 h1:QwLphYqCEAo1eu1TqPRN2jgVMPBweeQcR21j
 github.com/alicebob/miniredis/v2 v2.35.0/go.mod h1:TcL7YfarKPGDAthEtl5NBeHZfeUQj6OXMm/+iu5cLMM=
 github.com/go-co-op/gocron/v2 v2.22.0 h1:uEuH2F7k7VoESb1BYSaffuuV+T0kkpzsC0aXk7/z79I=
 github.com/go-co-op/gocron/v2 v2.22.0/go.mod h1:hiH/U9RMhTi1BBZJmef9s3KC9QwhpBF6PFrvUKaXY9M=
-github.com/go-hypercube/go-hypercube v0.0.0-20261229203352-73448bf71c2b h1:MeGekLtCxPP5SGS9J9BstyyiAi5f597LU/jIDGEVOBs=
-github.com/go-hypercube/go-hypercube v0.0.0-20261229203352-73448bf71c2b/go.mod h1:9BPVgZxkNLWnVzNrNovRwGFqyXSwQO+BTvEFK1ywUS0=
-github.com/go-hypercube/hypercube-cache-memory v0.1.1-0.20261229191608-109ab130bb5f h1:rFzTTWQhXHLZ97wL9Hlgf4s9O9Y2qiEkkdL0mbb1ZYw=
-github.com/go-hypercube/hypercube-cache-memory v0.1.1-0.20261229191608-109ab130bb5f/go.mod h1:OlEqeaI18IHQGg3L5GpIohobJn57+8B5xx9+jpGpajc=
+github.com/go-hypercube/go-hypercube v0.0.0-20261229210451-deafd3185c5d h1:tObMfSkd2ry22UetYFucx05+6AjaxLTIB+0Ziio2VhE=
+github.com/go-hypercube/go-hypercube v0.0.0-20261229210451-deafd3185c5d/go.mod h1:lSILUoVFimcATwnMwtUNgoOXO0E/Gpz+lum35MtmpAE=
+github.com/go-hypercube/hypercube-cache-memory v0.1.2-0.20261229191608-109ab130bb5f h1:9fcvaFlwOXeTtTqZNF3zZr/O2u1geNQ7nOoAF0fS5eI=
+github.com/go-hypercube/hypercube-cache-memory v0.1.2-0.20261229191608-109ab130bb5f/go.mod h1:OlEqeaI18IHQGg3L5GpIohobJn57+8B5xx9+jpGpajc=
 github.com/google/go-cmp v0.7.0 h1:wk8382ETsv4JYUZwIsn6YpYiWiBsYLSJiTsyBybVuN8=
 github.com/google/go-cmp v0.7.0/go.mod h1:pXiqmnSA92OHEEa9HXL2W4E7lf9JzCmGVUdgjX3N/iU=
 github.com/google/uuid v1.6.0 h1:NIvaJDMOsjHA8n1jAhLSgzrAzy1Hgr+hNrb57e+94F0=
