@@ -62,8 +62,6 @@ Live suites use unique namespaces or resource names and bounded contexts. Cleanu
 
 `Set` and `Expire` reject negative TTLs. Zero TTL removes expiration; `Expire` on a missing or expired key returns `cache.ErrNotFound`. Expiry updates are atomic backend operations.
 
-Local CI compatibility: run `make ci-check` before pushing changes. See
-[local CI checks](docs/local-ci.md) for prerequisites, full tests, and logs.
 
 ## Atomic cache locks
 
